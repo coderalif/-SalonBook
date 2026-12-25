@@ -39,8 +39,9 @@ export default function SignUpPage() {
             const uploadedUrl = await uploadImageToImgBB(file);
             setImageUrl(uploadedUrl);
             toast.success('Image uploaded successfully!', { id: 'img-upload' });
-        } catch (error: any) {
-            toast.error('Image upload failed. You can paste an image URL instead.', { id: 'img-upload' });
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : 'Image upload failed.';
+            toast.error(message, { id: 'img-upload' });
         } finally {
             setUploadingImage(false);
         }
@@ -65,11 +66,12 @@ export default function SignUpPage() {
         try {
             setIsGoogleLoading(true);
             const profile = await requestGoogleLogin();
-            await googleLogin(profile.name, profile.email, profile.picture);
-        } catch (error: any) {
+            await googleLogin(profile.accessToken);
+        } catch (error: unknown) {
             console.error('Google Sign-Up Error:', error);
-            if (error.message && !error.message.includes('closed') && !error.message.includes('cancelled')) {
-                toast.error(error.message || 'গুগল দিয়ে সাইন আপ করা সম্ভব হয়নি।');
+            const message = error instanceof Error ? error.message : '';
+            if (message && !message.includes('closed') && !message.includes('cancelled')) {
+                toast.error(message || 'গুগল দিয়ে সাইন আপ করা সম্ভব হয়নি।');
             }
         } finally {
             setIsGoogleLoading(false);

@@ -31,11 +31,12 @@ export default function SignInPage() {
         try {
             setIsGoogleLoading(true);
             const profile = await requestGoogleLogin();
-            await googleLogin(profile.name, profile.email, profile.picture);
-        } catch (error: any) {
+            await googleLogin(profile.accessToken);
+        } catch (error: unknown) {
             console.error('Google Sign-In Error:', error);
-            if (error.message && !error.message.includes('closed') && !error.message.includes('cancelled')) {
-                toast.error(error.message || 'গুগল দিয়ে লগইন করা সম্ভব হয়নি।');
+            const message = error instanceof Error ? error.message : '';
+            if (message && !message.includes('closed') && !message.includes('cancelled')) {
+                toast.error(message || 'গুগল দিয়ে লগইন করা সম্ভব হয়নি।');
             }
         } finally {
             setIsGoogleLoading(false);

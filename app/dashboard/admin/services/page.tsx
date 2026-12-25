@@ -4,8 +4,9 @@
 // Admin Manage Services Page (সার্ভিস CRUD ও ImgBB আপলোড)
 // ========================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch, uploadImageToImgBB } from '@/lib/api';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import {
     Scissors,
     Plus,
@@ -53,14 +54,14 @@ export default function AdminManageServicesPage() {
     const [uploadingImage, setUploadingImage] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+    const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
     // সকল সার্ভিস লোড করা (Active এবং Inactive উভয়ই)
-    const fetchAllServices = async () => {
+    const loadAllServices = useCallback(async () => {
         try {
-            setLoading(true);
             const res = await apiFetch('/services/admin/all');
             if (res.success && res.services) {
-                setServices(res.services);
+                setServices(res.services as ServiceItem[]);
             }
         } catch (error) {
             console.error('Failed to load admin services:', error);
@@ -68,10 +69,26 @@ export default function AdminManageServicesPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchAllServices();
+        let active = true;
+        apiFetch('/services/admin/all')
+            .then((res) => {
+                if (active && res.success && res.services) {
+                    setServices(res.services as ServiceItem[]);
+                }
+            })
+            .catch((error) => {
+                console.error('Failed to load admin services:', error);
+                if (active) toast.error('Failed to load services');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // নতুন সার্ভিস বা এডিটের জন্য মডাল ওপেন
@@ -109,8 +126,8 @@ export default function AdminManageServicesPage() {
             const uploadedUrl = await uploadImageToImgBB(file);
             setImage(uploadedUrl);
             toast.success('Service photo uploaded successfully!', { id: 'service-img' });
-        } catch (error: any) {
-            toast.error('Image upload failed. Please try again.', { id: 'service-img' });
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Image upload failed. Please try again.', { id: 'service-img' });
         } finally {
             setUploadingImage(false);
         }
@@ -151,12 +168,12 @@ export default function AdminManageServicesPage() {
             if (res.success) {
                 toast.success(editingService ? 'Service updated successfully!' : 'New service created successfully!');
                 setIsModalOpen(false);
-                fetchAllServices();
+                void loadAllServices();
             } else {
                 toast.error(res.message || 'Operation failed.');
             }
-        } catch (error: any) {
-            toast.error(error.message || 'An error occurred.');
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'An error occurred.');
         } finally {
             setSubmitting(false);
         }
@@ -171,20 +188,25 @@ export default function AdminManageServicesPage() {
             });
             if (res.success) {
                 toast.success(res.message || 'Status updated!');
-                fetchAllServices();
+                void loadAllServices();
             } else {
                 toast.error(res.message || 'Failed to toggle status.');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'Error updating status.');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Error updating status.');
         } finally {
             setActionLoadingId(null);
         }
     };
 
     // সার্ভিস ডিলিট করা
-    const handleDeleteService = async (id: string) => {
-        if (!confirm('Are you sure you want to permanently delete this salon service?')) return;
+    const handleDeleteService = (id: string) => {
+        setDeleteTargetId(id);
+    };
+
+    const confirmDeleteService = async () => {
+        if (!deleteTargetId) return;
+        const id = deleteTargetId;
 
         try {
             setActionLoadingId(id);
@@ -193,12 +215,13 @@ export default function AdminManageServicesPage() {
             });
             if (res.success) {
                 toast.success('Service deleted successfully!');
-                fetchAllServices();
+                setDeleteTargetId(null);
+                void loadAllServices();
             } else {
                 toast.error(res.message || 'Failed to delete service.');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'Delete error.');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Delete error.');
         } finally {
             setActionLoadingId(null);
         }
@@ -206,6 +229,15 @@ export default function AdminManageServicesPage() {
 
     return (
         <div className="space-y-6">
+            <ConfirmDialog
+                open={Boolean(deleteTargetId)}
+                title="Delete Service"
+                message="Are you sure you want to permanently delete this salon service? This action cannot be undone."
+                confirmLabel="Delete Service"
+                loading={Boolean(deleteTargetId && actionLoadingId === deleteTargetId)}
+                onConfirm={() => void confirmDeleteService()}
+                onCancel={() => setDeleteTargetId(null)}
+            />
             
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-gray-100">
                 <div>

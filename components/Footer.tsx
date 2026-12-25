@@ -27,14 +27,32 @@ export default function Footer() {
                         </p>
                         {/* সোশ্যাল মিডিয়া লিঙ্ক */}
                         <div className="flex items-center gap-3 pt-2">
-                            <a href="#" aria-label="Facebook" className="w-9 h-9 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-rose-600 transition-colors">
-                                f
+                            <a
+                                href="https://facebook.com"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="SalonBook on Facebook"
+                                className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 transition-colors text-xs font-semibold"
+                            >
+                                FB
                             </a>
-                            <a href="#" aria-label="Instagram" className="w-9 h-9 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-rose-600 transition-colors">
-                                in
+                            <a
+                                href="https://instagram.com"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="SalonBook on Instagram"
+                                className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 transition-colors text-xs font-semibold"
+                            >
+                                IG
                             </a>
-                            <a href="#" aria-label="Twitter" className="w-9 h-9 rounded-full bg-gray-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-rose-600 transition-colors">
-                                tw
+                            <a
+                                href="https://x.com"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="SalonBook on X"
+                                className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center text-gray-300 hover:text-white hover:bg-rose-600 transition-colors text-xs font-semibold"
+                            >
+                                X
                             </a>
                         </div>
                     </div>

@@ -4,8 +4,9 @@
 // Admin Manage Users Page (কাস্টমার একাউন্ট ও ব্লক/আনব্লক)
 // ========================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/api';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import {
     Users,
     ShieldAlert,
@@ -36,13 +37,13 @@ export default function AdminManageUsersPage() {
     const [loading, setLoading] = useState(true);
     const [actionId, setActionId] = useState<string | null>(null);
     const [selectedUser, setSelectedUser] = useState<CustomerUser | null>(null);
+    const [blockTarget, setBlockTarget] = useState<{ id: string; currentlyBlocked: boolean } | null>(null);
 
-    const fetchUsers = async () => {
+    const loadUsers = useCallback(async () => {
         try {
-            setLoading(true);
             const res = await apiFetch('/users');
             if (res.success && res.users) {
-                setUsers(res.users);
+                setUsers(res.users as CustomerUser[]);
             }
         } catch (error) {
             console.error('Failed to load users:', error);
@@ -50,16 +51,37 @@ export default function AdminManageUsersPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchUsers();
+        let active = true;
+        apiFetch('/users')
+            .then((res) => {
+                if (active && res.success && res.users) {
+                    setUsers(res.users as CustomerUser[]);
+                }
+            })
+            .catch((error) => {
+                console.error('Failed to load users:', error);
+                if (active) toast.error('Failed to load customers');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // ব্লক / আনব্লক টগল হ্যান্ডলার
-    const handleToggleBlock = async (id: string, currentlyBlocked: boolean) => {
+    const handleToggleBlock = (id: string, currentlyBlocked: boolean) => {
+        setBlockTarget({ id, currentlyBlocked });
+    };
+
+    const confirmToggleBlock = async () => {
+        if (!blockTarget) return;
+        const { id, currentlyBlocked } = blockTarget;
         const actionWord = currentlyBlocked ? 'unblock' : 'block';
-        if (!confirm(`Are you sure you want to ${actionWord} this customer account?`)) return;
 
         try {
             setActionId(id);
@@ -69,12 +91,13 @@ export default function AdminManageUsersPage() {
 
             if (res.success) {
                 toast.success(res.message || `Customer account has been ${actionWord}ed.`);
-                fetchUsers();
+                setBlockTarget(null);
+                void loadUsers();
             } else {
                 toast.error(res.message || 'Failed to update block status.');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'Block toggle failed.');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Block toggle failed.');
         } finally {
             setActionId(null);
         }
@@ -82,6 +105,16 @@ export default function AdminManageUsersPage() {
 
     return (
         <div className="space-y-6">
+            <ConfirmDialog
+                open={Boolean(blockTarget)}
+                title={blockTarget?.currentlyBlocked ? 'Unblock Customer Account' : 'Block Customer Account'}
+                message={`Are you sure you want to ${blockTarget?.currentlyBlocked ? 'unblock' : 'block'} this customer account?`}
+                confirmLabel={blockTarget?.currentlyBlocked ? 'Unblock User' : 'Block User'}
+                variant={blockTarget?.currentlyBlocked ? 'warning' : 'danger'}
+                loading={Boolean(blockTarget && actionId === blockTarget.id)}
+                onConfirm={() => void confirmToggleBlock()}
+                onCancel={() => setBlockTarget(null)}
+            />
             
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-gray-100">
                 <div>

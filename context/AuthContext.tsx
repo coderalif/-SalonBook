@@ -4,7 +4,7 @@
 // Authentication Context & Provider
 // ========================================================
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { apiFetch } from '@/lib/api';
@@ -28,7 +28,7 @@ interface AuthContextType {
     isCustomer: boolean;
     login: (email: string, password: string) => Promise<boolean>;
     register: (name: string, email: string, password: string, image?: string) => Promise<boolean>;
-    googleLogin: (name: string, email: string, image?: string) => Promise<boolean>;
+    googleLogin: (accessToken: string) => Promise<boolean>;
     logout: () => void;
     updateUser: (updatedUser: Partial<User>) => void;
 }
@@ -41,37 +41,70 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const [loading, setLoading] = useState<boolean>(true);
     const router = useRouter();
 
+    const clearSession = useCallback(() => {
+        setUser(null);
+        setToken(null);
+        if (typeof window !== 'undefined') {
+            localStorage.removeItem('salonbook_token');
+            localStorage.removeItem('salonbook_user');
+        }
+    }, []);
+
+    // লগআউট ফাংশন
+    const logout = useCallback(() => {
+        clearSession();
+        toast.success('আপনি সফলভাবে লগআউট করেছেন।');
+        router.push('/signin');
+    }, [clearSession, router]);
+
     // পেজ রিলোড করার পরও লগইন স্টেট ধরে রাখা (Persist Auth)
     useEffect(() => {
-        const storedToken = localStorage.getItem('salonbook_token');
-        const storedUser = localStorage.getItem('salonbook_user');
+        let active = true;
+        const initAuth = async () => {
+            const storedToken = localStorage.getItem('salonbook_token');
+            const storedUser = localStorage.getItem('salonbook_user');
 
-        if (storedToken && storedUser) {
-            try {
-                setToken(storedToken);
-                setUser(JSON.parse(storedUser));
-                
-                // ব্যাকএন্ড থেকে লেটেস্ট প্রোফাইল তথ্য ভেরিফাই করা
-                apiFetch('/auth/me').then((res) => {
-                    if (res.success && res.user) {
-                        setUser(res.user);
-                        localStorage.setItem('salonbook_user', JSON.stringify(res.user));
-                    } else if (res.message && res.message.includes('স্থগিত')) {
-                        // যদি ইউজার ব্লক হয়ে যায়
-                        logout();
-                        toast.error('আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে!');
+            if (storedToken && storedUser) {
+                try {
+                    const parsedUser = JSON.parse(storedUser) as User;
+                    if (active) {
+                        setToken(storedToken);
+                        setUser(parsedUser);
                     }
-                }).catch(() => {
-                    // নেটওয়ার্ক সমস্যা হলে সংরক্ষিত ইউজার ব্যবহার করা হবে
-                });
-            } catch (err) {
-                console.error('Failed to parse stored user:', err);
-                localStorage.removeItem('salonbook_user');
-                localStorage.removeItem('salonbook_token');
+
+                    const res = await apiFetch<User>('/auth/me');
+                    if (!active) return;
+
+                    if (res.success && res.user) {
+                        setUser(res.user as User);
+                        localStorage.setItem('salonbook_user', JSON.stringify(res.user));
+                        if ((res.user as User).isBlocked) {
+                            clearSession();
+                            toast.error('আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে!');
+                            router.push('/signin');
+                        }
+                    } else if (res.status === 401 || (res.message && res.message.includes('স্থগিত'))) {
+                        clearSession();
+                        if (res.message && res.message.includes('স্থগিত')) {
+                            toast.error('আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে!');
+                        }
+                    }
+                } catch (err) {
+                    console.error('Failed to parse stored user:', err);
+                    clearSession();
+                }
             }
-        }
-        setLoading(false);
-    }, []);
+
+            if (active) {
+                setLoading(false);
+            }
+        };
+
+        void initAuth();
+        return () => {
+            active = false;
+        };
+    }, [clearSession, router]);
 
     // ১. সাধারণ ইমেইল ও পাসওয়ার্ড দিয়ে লগইন
     const login = async (email: string, password: string): Promise<boolean> => {
@@ -83,30 +116,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             if (res.success && res.token && res.user) {
+                const loggedInUser = res.user as User;
                 setToken(res.token);
-                setUser(res.user);
+                setUser(loggedInUser);
                 localStorage.setItem('salonbook_token', res.token);
-                localStorage.setItem('salonbook_user', JSON.stringify(res.user));
+                localStorage.setItem('salonbook_user', JSON.stringify(loggedInUser));
 
                 toast.success('স্বাগতম! আপনি সফলভাবে লগইন করেছেন।');
 
-                // যদি পূর্ববর্তী পেইজে রিডাইরেক্ট রিকোয়েস্ট থাকে (?redirect=...)
                 const redirectParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('redirect') : null;
+                const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
 
-                if (redirectParam && res.user.role === 'customer') {
-                    router.push(redirectParam);
-                } else if (res.user.role === 'admin') {
+                if (safeRedirect && loggedInUser.role === 'customer') {
+                    router.push(safeRedirect);
+                } else if (loggedInUser.role === 'admin') {
                     router.push('/dashboard/admin');
                 } else {
                     router.push('/dashboard/customer');
                 }
                 return true;
-            } else {
-                toast.error(res.message || 'ভুল ইমেইল বা পাসওয়ার্ড!');
-                return false;
             }
-        } catch (error: any) {
-            toast.error(error.message || 'লগইন করতে ব্যর্থ হয়েছে!');
+            toast.error(res.message || 'ভুল ইমেইল বা পাসওয়ার্ড!');
+            return false;
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'লগইন করতে ব্যর্থ হয়েছে!');
             return false;
         } finally {
             setLoading(false);
@@ -123,80 +156,72 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             if (res.success && res.token && res.user) {
+                const registeredUser = res.user as User;
                 setToken(res.token);
-                setUser(res.user);
+                setUser(registeredUser);
                 localStorage.setItem('salonbook_token', res.token);
-                localStorage.setItem('salonbook_user', JSON.stringify(res.user));
+                localStorage.setItem('salonbook_user', JSON.stringify(registeredUser));
 
                 toast.success('রেজিস্ট্রেশন সফল হয়েছে!');
                 const redirectParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('redirect') : null;
-                router.push(redirectParam || '/dashboard/customer');
+                const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
+                router.push(safeRedirect || '/dashboard/customer');
                 return true;
-            } else {
-                toast.error(res.message || 'রেজিস্ট্রেশন ব্যর্থ হয়েছে!');
-                return false;
             }
-        } catch (error: any) {
-            toast.error(error.message || 'সার্ভারে সমস্যা হয়েছে!');
+            toast.error(res.message || 'রেজিস্ট্রেশন ব্যর্থ হয়েছে!');
+            return false;
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'সার্ভারে সমস্যা হয়েছে!');
             return false;
         } finally {
             setLoading(false);
         }
     };
 
-    // ৩. গুগল লগইন / সাইনআপ সিমুলেশন
-    const googleLogin = async (name: string, email: string, image?: string): Promise<boolean> => {
+    // ৩. গুগল লগইন / সাইনআপ (সার্ভার-সাইড টোকেন ভেরিফিকেশনসহ)
+    const googleLogin = async (accessToken: string): Promise<boolean> => {
         try {
             setLoading(true);
             const res = await apiFetch('/auth/google', {
                 method: 'POST',
-                body: JSON.stringify({ name, email, image }),
+                body: JSON.stringify({ accessToken }),
             });
 
             if (res.success && res.token && res.user) {
+                const googleUser = res.user as User;
                 setToken(res.token);
-                setUser(res.user);
+                setUser(googleUser);
                 localStorage.setItem('salonbook_token', res.token);
-                localStorage.setItem('salonbook_user', JSON.stringify(res.user));
+                localStorage.setItem('salonbook_user', JSON.stringify(googleUser));
 
                 toast.success('গুগল লগইন সফল হয়েছে!');
                 const redirectParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('redirect') : null;
+                const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
 
-                if (redirectParam && res.user.role === 'customer') {
-                    router.push(redirectParam);
-                } else if (res.user.role === 'admin') {
+                if (safeRedirect && googleUser.role === 'customer') {
+                    router.push(safeRedirect);
+                } else if (googleUser.role === 'admin') {
                     router.push('/dashboard/admin');
                 } else {
                     router.push('/dashboard/customer');
                 }
                 return true;
-            } else {
-                toast.error(res.message || 'গুগল লগইন ব্যর্থ হয়েছে!');
-                return false;
             }
-        } catch (error: any) {
-            toast.error(error.message || 'গুগল লগইন করতে সমস্যা হয়েছে!');
+            toast.error(res.message || 'গুগল লগইন ব্যর্থ হয়েছে!');
+            return false;
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'গুগল লগইন করতে সমস্যা হয়েছে!');
             return false;
         } finally {
             setLoading(false);
         }
     };
 
-    // ৪. লগআউট ফাংশন
-    const logout = () => {
-        setUser(null);
-        setToken(null);
-        localStorage.removeItem('salonbook_token');
-        localStorage.removeItem('salonbook_user');
-        toast.success('আপনি সফলভাবে লগআউট করেছেন।');
-        router.push('/signin');
-    };
-
-    // ৫. ইউজারের তথ্য আপডেট
+    // ৪. ইউজারের তথ্য আপডেট
     const updateUser = (updatedUser: Partial<User>) => {
         if (user) {
             const newUser = { ...user, ...updatedUser };
-            setUser(newUser as User);
+            setUser(newUser);
             localStorage.setItem('salonbook_user', JSON.stringify(newUser));
         }
     };
@@ -216,7 +241,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 register,
                 googleLogin,
                 logout,
-                updateUser
+                updateUser,
             }}
         >
             {children}

@@ -4,7 +4,7 @@
 // Admin Profile Page (অ্যাডমিন প্রোফাইল আপডেট)
 // ========================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch, uploadImageToImgBB } from '@/lib/api';
 import { User, Mail, Phone, Image as ImageIcon, Shield, Save, Loader2 } from 'lucide-react';
@@ -12,19 +12,11 @@ import toast from 'react-hot-toast';
 
 export default function AdminProfilePage() {
     const { user, updateUser } = useAuth();
-    const [name, setName] = useState('');
-    const [phone, setPhone] = useState('');
-    const [image, setImage] = useState('');
+    const [name, setName] = useState(user?.name || '');
+    const [phone, setPhone] = useState(user?.phone || '');
+    const [image, setImage] = useState(user?.image || '');
     const [uploadingImage, setUploadingImage] = useState(false);
     const [saving, setSaving] = useState(false);
-
-    useEffect(() => {
-        if (user) {
-            setName(user.name || '');
-            setPhone(user.phone || '');
-            setImage(user.image || '');
-        }
-    }, [user]);
 
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -36,8 +28,8 @@ export default function AdminProfilePage() {
             const url = await uploadImageToImgBB(file);
             setImage(url);
             toast.success('Admin avatar uploaded!', { id: 'admin-img' });
-        } catch (error: any) {
-            toast.error('Upload failed.', { id: 'admin-img' });
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Upload failed.', { id: 'admin-img' });
         } finally {
             setUploadingImage(false);
         }
@@ -62,8 +54,8 @@ export default function AdminProfilePage() {
             } else {
                 toast.error(res.message || 'Failed to update profile.');
             }
-        } catch (error: any) {
-            toast.error(error.message || 'Profile update error.');
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Profile update error.');
         } finally {
             setSaving(false);
         }

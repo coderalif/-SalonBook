@@ -5,8 +5,9 @@
 // এডমিন কর্তৃক সমস্ত বুকিং রিভিউ, কনফার্মেশন ও ক্যান্সলেশন
 // ========================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/api';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import {
     Calendar,
     Clock,
@@ -57,13 +58,13 @@ export default function AdminManageAppointmentsPage() {
     const [filterStatus, setFilterStatus] = useState<string>('all');
     const [actionId, setActionId] = useState<string | null>(null);
     const [selectedAppointment, setSelectedAppointment] = useState<AdminAppointmentItem | null>(null);
+    const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
 
-    const fetchAllAppointments = async () => {
+    const loadAllAppointments = useCallback(async () => {
         try {
-            setLoading(true);
             const res = await apiFetch('/appointments/admin/all');
             if (res.success && res.appointments) {
-                setAppointments(res.appointments);
+                setAppointments(res.appointments as AdminAppointmentItem[]);
             }
         } catch (error) {
             console.error('Failed to load appointments:', error);
@@ -71,10 +72,26 @@ export default function AdminManageAppointmentsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchAllAppointments();
+        let active = true;
+        apiFetch('/appointments/admin/all')
+            .then((res) => {
+                if (active && res.success && res.appointments) {
+                    setAppointments(res.appointments as AdminAppointmentItem[]);
+                }
+            })
+            .catch((error) => {
+                console.error('Failed to load appointments:', error);
+                if (active) toast.error('Failed to load appointment records');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // ১. অ্যাপয়েন্টমেন্ট কনফার্ম করা (শুধুমাত্র Pending অবস্থায়)
@@ -87,20 +104,25 @@ export default function AdminManageAppointmentsPage() {
 
             if (res.success) {
                 toast.success('Appointment confirmed successfully!');
-                fetchAllAppointments();
+                void loadAllAppointments();
             } else {
                 toast.error(res.message || 'Failed to confirm appointment.');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'Error confirming appointment.');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Error confirming appointment.');
         } finally {
             setActionId(null);
         }
     };
 
     // ২. অ্যাপয়েন্টমেন্ট বাতিল করা (Pending বা Confirmed অবস্থায়)
-    const handleCancel = async (id: string) => {
-        if (!confirm('Are you sure you want to cancel this appointment?')) return;
+    const handleCancel = (id: string) => {
+        setCancelTargetId(id);
+    };
+
+    const confirmCancel = async () => {
+        if (!cancelTargetId) return;
+        const id = cancelTargetId;
 
         try {
             setActionId(id);
@@ -110,12 +132,13 @@ export default function AdminManageAppointmentsPage() {
 
             if (res.success) {
                 toast.success('Appointment marked as cancelled.');
-                fetchAllAppointments();
+                setCancelTargetId(null);
+                void loadAllAppointments();
             } else {
                 toast.error(res.message || 'Failed to cancel appointment.');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'Error cancelling appointment.');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Error cancelling appointment.');
         } finally {
             setActionId(null);
         }
@@ -129,6 +152,15 @@ export default function AdminManageAppointmentsPage() {
 
     return (
         <div className="space-y-6">
+            <ConfirmDialog
+                open={Boolean(cancelTargetId)}
+                title="Cancel Appointment"
+                message="Are you sure you want to cancel this appointment?"
+                confirmLabel="Yes, Cancel"
+                loading={Boolean(cancelTargetId && actionId === cancelTargetId)}
+                onConfirm={() => void confirmCancel()}
+                onCancel={() => setCancelTargetId(null)}
+            />
             
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-gray-100">
                 <div>

@@ -28,12 +28,6 @@ export default function Navbar() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // রাউট পরিবর্তন হলে মোবাইল মেনু এবং ড্রপডাউন নিজে থেকেই বন্ধ হওয়া
-    useEffect(() => {
-        setMobileMenuOpen(false);
-        setDropdownOpen(false);
-    }, [pathname]);
-
     // অ্যাক্টিভ লিঙ্ক চেক করার ফাংশন
     const isActive = (path: string) => pathname === path;
 

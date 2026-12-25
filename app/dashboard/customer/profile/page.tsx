@@ -4,7 +4,7 @@
 // Customer Profile Page (প্রোফাইল আপডেট)
 // ========================================================
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch, uploadImageToImgBB } from '@/lib/api';
 import { User, Mail, Phone, Image as ImageIcon, Shield, Save, Loader2 } from 'lucide-react';
@@ -12,19 +12,11 @@ import toast from 'react-hot-toast';
 
 export default function CustomerProfilePage() {
     const { user, updateUser } = useAuth();
-    const [name, setName] = useState('');
-    const [phone, setPhone] = useState('');
-    const [image, setImage] = useState('');
+    const [name, setName] = useState(user?.name || '');
+    const [phone, setPhone] = useState(user?.phone || '');
+    const [image, setImage] = useState(user?.image || '');
     const [uploadingImage, setUploadingImage] = useState(false);
     const [saving, setSaving] = useState(false);
-
-    useEffect(() => {
-        if (user) {
-            setName(user.name || '');
-            setPhone(user.phone || '');
-            setImage(user.image || '');
-        }
-    }, [user]);
 
     // ছবি আপলোড হ্যান্ডলার (ImgBB)
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,8 +29,8 @@ export default function CustomerProfilePage() {
             const url = await uploadImageToImgBB(file);
             setImage(url);
             toast.success('Image uploaded successfully!', { id: 'profile-img' });
-        } catch (error: any) {
-            toast.error('Image upload failed. You can provide an image URL instead.', { id: 'profile-img' });
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Image upload failed.', { id: 'profile-img' });
         } finally {
             setUploadingImage(false);
         }
@@ -64,8 +56,8 @@ export default function CustomerProfilePage() {
             } else {
                 toast.error(res.message || 'Failed to update profile.');
             }
-        } catch (error: any) {
-            toast.error(error.message || 'Error updating profile.');
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Error updating profile.');
         } finally {
             setSaving(false);
         }

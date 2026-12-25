@@ -64,8 +64,8 @@ export default function ServiceDetailsPage() {
                 } else {
                     setError(res.message || 'Service not found.');
                 }
-            } catch (err: any) {
-                setError(err.message || 'Error loading service.');
+            } catch (err: unknown) {
+                setError(err instanceof Error ? err.message : 'Error loading service.');
             } finally {
                 setLoading(false);
             }
@@ -124,8 +124,8 @@ export default function ServiceDetailsPage() {
             } else {
                 toast.error(res.message || 'Failed to submit booking request.');
             }
-        } catch (err: any) {
-            toast.error(err.message || 'An error occurred during booking.');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'An error occurred during booking.');
         } finally {
             setBookingSubmitting(false);
         }

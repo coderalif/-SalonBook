@@ -4,6 +4,7 @@
 // ========================================================
 
 import React from 'react';
+import Link from 'next/link';
 import { Award, Leaf, CalendarClock, ShieldCheck, CreditCard, Sparkles } from 'lucide-react';
 
 const benefits = [
@@ -92,12 +93,12 @@ export default function WhyChooseUs() {
                             Book your customized appointment today and receive a complimentary beauty consultation.
                         </p>
                     </div>
-                    <a
+                    <Link
                         href="/services"
                         className="px-8 py-4 bg-white text-rose-600 font-bold rounded-full text-sm shadow-md hover:bg-rose-50 hover:shadow-lg transition-all shrink-0"
                     >
                         Book Your Session Now
-                    </a>
+                    </Link>
                 </div>
 
             </div>

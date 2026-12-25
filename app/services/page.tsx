@@ -98,6 +98,7 @@ function ServicesContent() {
                             </div>
                             <input
                                 type="text"
+                                aria-label="Search salon treatments by name"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Search treatments (e.g. Haircut, Facial)..."
@@ -111,6 +112,7 @@ function ServicesContent() {
                                 <Filter className="w-4 h-4" />
                             </div>
                             <select
+                                aria-label="Filter services by category"
                                 value={selectedCategory}
                                 onChange={(e) => setSelectedCategory(e.target.value)}
                                 className="w-full pl-10 pr-4 py-3 bg-gray-50/70 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition-all text-gray-700 cursor-pointer"
@@ -132,6 +134,7 @@ function ServicesContent() {
                                 <ArrowUpDown className="w-4 h-4" />
                             </div>
                             <select
+                                aria-label="Sort services by price"
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value)}
                                 className="w-full pl-10 pr-4 py-3 bg-gray-50/70 border border-gray-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition-all text-gray-700 cursor-pointer"

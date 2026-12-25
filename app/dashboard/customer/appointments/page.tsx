@@ -5,9 +5,10 @@
 // কাস্টমারের নিজস্ব বুকিং তালিকা, ক্যানসেল ও স্ট্রাইপ পেমেন্ট
 // ========================================================
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import {
     Calendar,
     Clock,
@@ -49,14 +50,14 @@ export default function MyAppointmentsPage() {
     const [payingId, setPayingId] = useState<string | null>(null);
     const [cancellingId, setCancellingId] = useState<string | null>(null);
     const [selectedAppointment, setSelectedAppointment] = useState<AppointmentItem | null>(null);
+    const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
 
     // অ্যাপয়েন্টমেন্ট তালিকা লোড করা
-    const fetchAppointments = async () => {
+    const loadAppointments = useCallback(async () => {
         try {
-            setLoading(true);
             const res = await apiFetch('/appointments/my-appointments');
             if (res.success && res.appointments) {
-                setAppointments(res.appointments);
+                setAppointments(res.appointments as AppointmentItem[]);
             }
         } catch (error) {
             console.error('Failed to load appointments:', error);
@@ -64,15 +65,36 @@ export default function MyAppointmentsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchAppointments();
+        let active = true;
+        apiFetch('/appointments/my-appointments')
+            .then((res) => {
+                if (active && res.success && res.appointments) {
+                    setAppointments(res.appointments as AppointmentItem[]);
+                }
+            })
+            .catch((error) => {
+                console.error('Failed to load appointments:', error);
+                if (active) toast.error('Failed to fetch your appointments');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
 
     // ১. অ্যাপয়েন্টমেন্ট বাতিল করা (শুধুমাত্র Pending অবস্থায়)
-    const handleCancel = async (id: string) => {
-        if (!confirm('Are you sure you want to cancel this pending appointment?')) return;
+    const handleCancel = (id: string) => {
+        setCancelTargetId(id);
+    };
+
+    const confirmCancel = async () => {
+        if (!cancelTargetId) return;
+        const id = cancelTargetId;
 
         try {
             setCancellingId(id);
@@ -82,12 +104,13 @@ export default function MyAppointmentsPage() {
 
             if (res.success) {
                 toast.success('Appointment cancelled successfully.');
-                fetchAppointments();
+                setCancelTargetId(null);
+                void loadAppointments();
             } else {
                 toast.error(res.message || 'Failed to cancel appointment.');
             }
-        } catch (error: any) {
-            toast.error(error.message || 'Cancellation error.');
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Cancellation error.');
         } finally {
             setCancellingId(null);
         }
@@ -120,8 +143,8 @@ export default function MyAppointmentsPage() {
             } else {
                 toast.error(res.message || 'Unable to initiate payment.', { id: 'stripe-pay' });
             }
-        } catch (error: any) {
-            toast.error(error.message || 'Payment initiation failed.', { id: 'stripe-pay' });
+        } catch (error: unknown) {
+            toast.error(error instanceof Error ? error.message : 'Payment initiation failed.', { id: 'stripe-pay' });
         } finally {
             setPayingId(null);
         }
@@ -171,6 +194,15 @@ export default function MyAppointmentsPage() {
 
     return (
         <div className="space-y-6">
+            <ConfirmDialog
+                open={Boolean(cancelTargetId)}
+                title="Cancel Pending Appointment"
+                message="Are you sure you want to cancel this pending appointment?"
+                confirmLabel="Yes, Cancel"
+                loading={Boolean(cancelTargetId && cancellingId === cancelTargetId)}
+                onConfirm={() => void confirmCancel()}
+                onCancel={() => setCancelTargetId(null)}
+            />
             
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-gray-100">
                 <div>

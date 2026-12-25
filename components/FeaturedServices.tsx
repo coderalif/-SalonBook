@@ -37,8 +37,8 @@ export default function FeaturedServices() {
                 } else {
                     setError('Failed to load featured services.');
                 }
-            } catch (err: any) {
-                setError(err.message || 'Error connecting to server.');
+            } catch (err: unknown) {
+                setError(err instanceof Error ? err.message : 'Error connecting to server.');
             } finally {
                 setLoading(false);
             }

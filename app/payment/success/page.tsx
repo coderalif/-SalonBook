@@ -10,24 +10,32 @@ import { useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
 import { CheckCircle2, Calendar, Clock, ArrowRight, Loader2, Sparkles, ShieldCheck } from 'lucide-react';
 
+interface PaidAppointment {
+    serviceId?: {
+        serviceName?: string;
+    } | null;
+    appointmentDate?: string;
+    timeSlot?: string;
+    servicePrice?: number;
+}
+
 function SuccessContent() {
     const searchParams = useSearchParams();
     const sessionId = searchParams.get('session_id');
 
-    const [loading, setLoading] = useState(true);
-    const [appointment, setAppointment] = useState<any>(null);
+    const [loading, setLoading] = useState(Boolean(sessionId));
+    const [appointment, setAppointment] = useState<PaidAppointment | null>(null);
 
     useEffect(() => {
         if (!sessionId) {
-            setLoading(false);
             return;
         }
 
         // স্ট্রাইপ সেশন ভেরিফাই করা এবং পেমেন্ট স্ট্যাটাস নিশ্চিত করা
-        apiFetch(`/payments/verify-session/${sessionId}`)
+        apiFetch(`/payments/verify-session/${encodeURIComponent(sessionId)}`)
             .then((res) => {
                 if (res.success && res.appointment) {
-                    setAppointment(res.appointment);
+                    setAppointment(res.appointment as PaidAppointment);
                 }
             })
             .catch((err) => {
