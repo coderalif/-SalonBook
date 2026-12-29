@@ -103,3 +103,12 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=...
 - **Customer Account:**
   - **Email:** `customer@example.com`
   - **Password:** `Customer@123`
+
+---
+
+## 👨‍💻 Author & Developer
+
+- **Developer:** Alif (`coderalif`) — Full-Stack Web & AI Developer
+- **Portfolio:** [https://alif-portfolio-two.vercel.app/](https://alif-portfolio-two.vercel.app/)
+- **GitHub:** [https://github.com/coderalif](https://github.com/coderalif)
+- **LinkedIn:** [https://www.linkedin.com/in/alif26/](https://www.linkedin.com/in/alif26/)

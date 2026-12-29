@@ -7,6 +7,7 @@ import HeroBanner from '@/components/HeroBanner';
 import FeaturedServices from '@/components/FeaturedServices';
 import CategoriesSection from '@/components/CategoriesSection';
 import WhyChooseUs from '@/components/WhyChooseUs';
+import DeveloperShowcase from '@/components/DeveloperShowcase';
 
 export default function HomePage() {
     return (
@@ -22,6 +23,9 @@ export default function HomePage() {
 
             {/* ৪. অতিরিক্ত কাস্টম সেকশন: হোয়াই চুজ সেলুনবুক / স্পেশাল সার্ভিস গ্যারান্টি */}
             <WhyChooseUs />
+
+            {/* ৫. ডেভেলপার ও পোর্টফোলিও পরিচিতি */}
+            <DeveloperShowcase />
         </div>
     );
 }

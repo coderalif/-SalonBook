@@ -124,12 +124,49 @@ export default function Footer() {
 
                 </div>
 
-                {/* কপিরাইট সেকশন */}
-                <div className="pt-8 mt-8 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
+                {/* কপিরাইট ও ডেভেলপার পরিচিতি সেকশন */}
+                <div className="pt-8 mt-8 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between text-xs text-gray-400 gap-4">
                     <p>&copy; 2026 SalonBook Platform. All rights reserved.</p>
-                    <p className="flex items-center gap-1">
-                        Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> for your beauty and elegance
-                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                        <span className="flex items-center gap-1">
+                            Crafted with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> by{' '}
+                            <a
+                                href="https://alif-portfolio-two.vercel.app/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-white font-semibold hover:text-rose-400 transition-colors"
+                            >
+                                Alif (coderalif)
+                            </a>
+                        </span>
+                        <span className="text-gray-700">&bull;</span>
+                        <a
+                            href="https://alif-portfolio-two.vercel.app/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-rose-400 transition-colors"
+                        >
+                            Portfolio
+                        </a>
+                        <span className="text-gray-700">&bull;</span>
+                        <a
+                            href="https://github.com/coderalif"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-rose-400 transition-colors"
+                        >
+                            GitHub
+                        </a>
+                        <span className="text-gray-700">&bull;</span>
+                        <a
+                            href="https://www.linkedin.com/in/alif26/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-rose-400 transition-colors"
+                        >
+                            LinkedIn
+                        </a>
+                    </div>
                 </div>
             </div>
         </footer>
