@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 export default function DashboardSidebar() {
-    const { user, isAdmin, isCustomer, logout } = useAuth();
+    const { user, isAdmin, logout } = useAuth();
     const pathname = usePathname();
     const [mobileOpen, setMobileOpen] = useState(false);
 

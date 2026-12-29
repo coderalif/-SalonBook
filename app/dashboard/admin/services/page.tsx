@@ -15,8 +15,6 @@ import {
     ToggleLeft,
     ToggleRight,
     Loader2,
-    Clock,
-    Tag,
     Image as ImageIcon,
     X,
     Check,

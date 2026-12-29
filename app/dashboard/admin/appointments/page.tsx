@@ -10,19 +10,11 @@ import { apiFetch } from '@/lib/api';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
     Calendar,
-    Clock,
-    CheckCircle,
-    XCircle,
-    AlertCircle,
-    User,
-    Mail,
-    Phone,
     Eye,
     Check,
     Ban,
     Loader2,
-    X,
-    Filter
+    X
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 

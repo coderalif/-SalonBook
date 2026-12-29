@@ -16,22 +16,22 @@ SalonBook is an intuitive, modern, role-based salon appointment booking platform
 ## 🌟 Key Features
 
 ### 👤 Customer Features
-- **Public Service Catalog:** Browse active salon services categorized by Haircut & Styling, Hair Coloring, Hair Treatment, Facial, Makeup, Manicure & Pedicure, and Spa & Massage.
+- **Public Service Catalog & AI Smart Finder:** Browse active salon services categorized by Haircut & Styling, Hair Coloring, Hair Treatment, Facial, Makeup, Manicure & Pedicure, and Spa & Massage, or ask the **AI Smart Finder** in natural language.
+- **Floating AI Beauty Concierge:** Site-wide AI assistant grounded in live MongoDB services that recommends treatments by goal, duration, or budget with direct booking links.
 - **Search & Filter:** Real-time search by service name, category filtering tabs, and price sorting (low to high, high to low).
 - **Appointment Scheduling:** Book appointments on `/services/[id]` with conflict prevention for same-date and same-time slots.
-- **Customer Dashboard:**
+- **Customer Dashboard & Payments:**
   - Overview with booking metrics (Total, Pending, Confirmed, Cancelled).
-  - My Appointments list with live status indicators.
-  - Cancel pending bookings directly.
-  - Instant Stripe Checkout integration for confirmed appointments.
-  - Profile management with ImgBB avatar upload and phone contact updates.
+  - My Appointments list with live status indicators and direct Stripe Checkout.
+  - Printable **Official Payment Receipts** modal for settled bookings and 1-click **Retry Payment** on cancelled checkouts.
+  - Cancel pending bookings directly and manage profile with ImgBB upload.
 
 ### 🛡️ Administrator Features
-- **Admin Dashboard Console:** Analytics overview covering total customers, active services, appointments, and gross revenue.
-- **Manage Services (CRUD):** Add new treatments with ImgBB photo upload, edit prices and duration, toggle active/inactive visibility, and delete services.
+- **Admin Dashboard & AI Business Insights:** Live analytics overview plus 1-click **AI Salon Business Insights** summarizing revenue, bottlenecks, and top-booked services.
+- **Manage Services (CRUD + AI Writer):** Add new treatments with ImgBB photo upload, 1-click **AI Description Generator**, edit prices/duration, toggle active/inactive visibility, and delete services.
 - **Manage Appointments:** Review all customer requests, confirm pending appointments, or cancel sessions.
 - **User Moderation:** Audit registered customer accounts and toggle instant block/unblock access.
-- **Audit-Safe Transactions:** View verified Stripe transaction history with session IDs and payment timestamps.
+- **Audit-Safe Transactions & CSV Export:** View verified Stripe payments (`paid` and `failed`), filter/search records, and export formula-safe CSV ledgers.
 
 ---
 
@@ -55,6 +55,7 @@ Create a `.env.local` file in the root of the `client/` folder:
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 NEXT_PUBLIC_IMGBB_API_KEY=...
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=...
 ```
 
 *(Refer to `.env.example` for details. Never push secret credentials to GitHub.)*
