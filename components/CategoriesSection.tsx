@@ -106,6 +106,31 @@ export default function CategoriesSection() {
                             </Link>
                         );
                     })}
+
+                    {/* ৮ম কার্ড: ৪x২ ডেক্সটপ গ্রিড সিমেট্রি ও AI স্মার্ট ফাইন্ডার লিংক */}
+                    <Link
+                        href="/services"
+                        className="group bg-gradient-to-br from-rose-600 to-amber-600 p-6 rounded-3xl text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+                    >
+                        <div className="space-y-4">
+                            <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <Sparkles className="w-6 h-6 text-white" />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-white">
+                                    All Treatments &amp; AI Match
+                                </h3>
+                                <p className="text-xs text-rose-100 mt-1.5 leading-relaxed">
+                                    Explore the complete catalog or use our AI Smart Finder for tailored suggestions.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 flex items-center gap-1 text-xs font-bold text-white group-hover:gap-2 transition-all">
+                            <span>Open Full Catalog</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                        </div>
+                    </Link>
                 </div>
 
             </div>

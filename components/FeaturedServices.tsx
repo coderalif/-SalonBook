@@ -8,7 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
-import { Clock, Tag, ArrowRight, Sparkles, AlertCircle } from 'lucide-react';
+import { Clock, Tag, ArrowRight, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 
 export interface ServiceItem {
     _id: string;
@@ -26,25 +26,46 @@ export default function FeaturedServices() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const fetchFeatured = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            // ব্যাকএন্ড থেকে অন্তত ৬টি অ্যাক্টিভ সার্ভিস আনা
+            const res = await apiFetch('/services?limit=6');
+            if (res.success && res.services) {
+                setServices(res.services);
+            } else {
+                setError('Failed to load featured services.');
+            }
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Error connecting to server.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const fetchFeatured = async () => {
-            try {
-                setLoading(true);
-                // ব্যাকএন্ড থেকে অন্তত ৬টি অ্যাক্টিভ সার্ভিস আনা
-                const res = await apiFetch('/services?limit=6');
+        let active = true;
+        apiFetch('/services?limit=6')
+            .then((res) => {
+                if (!active) return;
                 if (res.success && res.services) {
-                    setServices(res.services);
+                    setServices(res.services as ServiceItem[]);
                 } else {
                     setError('Failed to load featured services.');
                 }
-            } catch (err: unknown) {
-                setError(err instanceof Error ? err.message : 'Error connecting to server.');
-            } finally {
-                setLoading(false);
-            }
+            })
+            .catch((err: unknown) => {
+                if (active) {
+                    setError(err instanceof Error ? err.message : 'Error connecting to server.');
+                }
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
         };
-
-        fetchFeatured();
     }, []);
 
     return (
@@ -90,11 +111,20 @@ export default function FeaturedServices() {
                     </div>
                 )}
 
-                {/* এরর স্টেট */}
+                {/* এরর ও রিট্রাই স্টেট */}
                 {!loading && error && (
-                    <div className="p-8 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center gap-3">
-                        <AlertCircle className="w-5 h-5" />
-                        <p className="text-sm font-medium">{error}</p>
+                    <div className="p-8 rounded-2xl bg-red-50 border border-red-100 text-red-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <AlertCircle className="w-5 h-5 shrink-0" />
+                            <p className="text-sm font-medium">{error}</p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => void fetchFeatured()}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors cursor-pointer min-h-[40px]"
+                        >
+                            <RefreshCw className="w-3.5 h-3.5" /> Try Again
+                        </button>
                     </div>
                 )}
 
