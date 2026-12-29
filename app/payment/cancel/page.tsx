@@ -1,22 +1,48 @@
 'use client';
 
 // ========================================================
-// Payment Cancel Page (Stripe পেমেন্ট বাতিল হলে)
+// Payment Cancel Page (Stripe পেমেন্ট বাতিল হলে + সরাসরি Retry অপশন)
 // ========================================================
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertCircle, ArrowLeft, RefreshCw, Calendar } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { AlertCircle, ArrowLeft, RefreshCw, Calendar, Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 function CancelContent() {
     const searchParams = useSearchParams();
     const appointmentId = searchParams.get('appointmentId');
+    const [retrying, setRetrying] = useState(false);
+
+    const handleRetryPayment = async () => {
+        if (!appointmentId) return;
+        try {
+            setRetrying(true);
+            toast.loading('Creating new Stripe Checkout session...', { id: 'retry-pay' });
+            const res = await apiFetch('/payments/create-checkout-session', {
+                method: 'POST',
+                body: JSON.stringify({ appointmentId }),
+            });
+
+            if (res.success && res.url) {
+                toast.success('Redirecting to Stripe Checkout...', { id: 'retry-pay' });
+                window.location.href = res.url;
+            } else {
+                toast.error(res.message || 'Could not restart checkout session.', { id: 'retry-pay' });
+            }
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Payment retry failed.', { id: 'retry-pay' });
+        } finally {
+            setRetrying(false);
+        }
+    };
 
     return (
         <div className="min-h-[80vh] flex items-center justify-center p-4">
             <div className="max-w-md w-full bg-white rounded-3xl p-8 sm:p-10 border border-gray-200 text-center space-y-6 shadow-xl">
-                
+
                 <div className="w-20 h-20 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border-4 border-amber-100">
                     <AlertCircle className="w-10 h-10" />
                 </div>
@@ -34,13 +60,25 @@ function CancelContent() {
                 </div>
 
                 <p className="text-xs text-gray-500 bg-gray-50 p-4 rounded-2xl border">
-                    Your appointment is still reserved with Confirmed status. You can pay anytime from your customer dashboard before your appointment time.
+                    Your appointment is still reserved with Confirmed status. You can retry payment right now or pay anytime from your customer dashboard.
                 </p>
 
-                <div className="flex flex-col gap-2 pt-2">
+                <div className="flex flex-col gap-2.5 pt-2">
+                    {appointmentId && (
+                        <button
+                            type="button"
+                            onClick={() => void handleRetryPayment()}
+                            disabled={retrying}
+                            className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-md transition-all disabled:opacity-60 min-h-[44px] cursor-pointer"
+                        >
+                            {retrying ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                            {retrying ? 'Starting Checkout...' : 'Retry Payment Now'}
+                        </button>
+                    )}
+
                     <Link
                         href="/dashboard/customer/appointments"
-                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-md transition-all"
+                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-md transition-all min-h-[44px]"
                     >
                         <Calendar className="w-4 h-4" /> Return to My Appointments
                     </Link>

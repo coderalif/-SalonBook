@@ -9,18 +9,18 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { apiFetch } from '@/lib/api';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import PaymentReceiptModal, { ReceiptData } from '@/components/PaymentReceiptModal';
 import {
     Calendar,
     Clock,
     CreditCard,
     Ban,
     Eye,
-    AlertCircle,
     CheckCircle,
     XCircle,
     Loader2,
     Sparkles,
-    Tag,
+    Receipt,
     X
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -44,20 +44,45 @@ interface AppointmentItem {
     createdAt: string;
 }
 
+interface CustomerTx {
+    _id: string;
+    appointmentId?: { _id: string } | string | null;
+    stripeSessionId: string;
+    amount: number;
+    currency: string;
+    status: string;
+    createdAt: string;
+}
+
 export default function MyAppointmentsPage() {
     const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+    const [txMap, setTxMap] = useState<Record<string, CustomerTx>>({});
     const [loading, setLoading] = useState(true);
     const [payingId, setPayingId] = useState<string | null>(null);
     const [cancellingId, setCancellingId] = useState<string | null>(null);
     const [selectedAppointment, setSelectedAppointment] = useState<AppointmentItem | null>(null);
+    const [activeReceipt, setActiveReceipt] = useState<ReceiptData | null>(null);
     const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
 
-    // অ্যাপয়েন্টমেন্ট তালিকা লোড করা
+    // অ্যাপয়েন্টমেন্ট ও ট্রানজেকশন তালিকা লোড করা
     const loadAppointments = useCallback(async () => {
         try {
-            const res = await apiFetch('/appointments/my-appointments');
-            if (res.success && res.appointments) {
-                setAppointments(res.appointments as AppointmentItem[]);
+            const [apptRes, txRes] = await Promise.all([
+                apiFetch('/appointments/my-appointments'),
+                apiFetch('/payments/my-transactions'),
+            ]);
+            if (apptRes.success && apptRes.appointments) {
+                setAppointments(apptRes.appointments as AppointmentItem[]);
+            }
+            if (txRes.success && Array.isArray(txRes.transactions)) {
+                const map: Record<string, CustomerTx> = {};
+                for (const tx of txRes.transactions as CustomerTx[]) {
+                    const apptId = typeof tx.appointmentId === 'string' ? tx.appointmentId : tx.appointmentId?._id;
+                    if (apptId && tx.status === 'paid') {
+                        map[apptId] = tx;
+                    }
+                }
+                setTxMap(map);
             }
         } catch (error) {
             console.error('Failed to load appointments:', error);
@@ -69,10 +94,24 @@ export default function MyAppointmentsPage() {
 
     useEffect(() => {
         let active = true;
-        apiFetch('/appointments/my-appointments')
-            .then((res) => {
-                if (active && res.success && res.appointments) {
-                    setAppointments(res.appointments as AppointmentItem[]);
+        Promise.all([
+            apiFetch('/appointments/my-appointments'),
+            apiFetch('/payments/my-transactions'),
+        ])
+            .then(([apptRes, txRes]) => {
+                if (!active) return;
+                if (apptRes.success && apptRes.appointments) {
+                    setAppointments(apptRes.appointments as AppointmentItem[]);
+                }
+                if (txRes.success && Array.isArray(txRes.transactions)) {
+                    const map: Record<string, CustomerTx> = {};
+                    for (const tx of txRes.transactions as CustomerTx[]) {
+                        const apptId = typeof tx.appointmentId === 'string' ? tx.appointmentId : tx.appointmentId?._id;
+                        if (apptId && tx.status === 'paid') {
+                            map[apptId] = tx;
+                        }
+                    }
+                    setTxMap(map);
                 }
             })
             .catch((error) => {
@@ -203,6 +242,10 @@ export default function MyAppointmentsPage() {
                 onConfirm={() => void confirmCancel()}
                 onCancel={() => setCancelTargetId(null)}
             />
+            <PaymentReceiptModal
+                receipt={activeReceipt}
+                onClose={() => setActiveReceipt(null)}
+            />
             
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-gray-100">
                 <div>
@@ -326,6 +369,29 @@ export default function MyAppointmentsPage() {
                                                     <CreditCard className="w-3.5 h-3.5" />
                                                 )}
                                                 Pay Now (${item.servicePrice})
+                                            </button>
+                                        )}
+
+                                        {/* পেমেন্ট রিসিট বাটন (পেইড হলে) */}
+                                        {item.paymentStatus === 'paid' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const tx = txMap[item._id];
+                                                    setActiveReceipt({
+                                                        serviceName: service?.serviceName || 'Salon Service',
+                                                        category: service?.category,
+                                                        appointmentDate: item.appointmentDate,
+                                                        timeSlot: item.timeSlot,
+                                                        amount: tx?.amount ?? item.servicePrice,
+                                                        currency: tx?.currency || 'USD',
+                                                        stripeSessionId: tx?.stripeSessionId,
+                                                        paidAt: tx?.createdAt,
+                                                    });
+                                                }}
+                                                className="px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <Receipt className="w-3.5 h-3.5" /> Receipt
                                             </button>
                                         )}
                                     </div>

@@ -19,7 +19,8 @@ import {
     Tag,
     Image as ImageIcon,
     X,
-    Check
+    Check,
+    Sparkles
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ServiceItem } from '@/components/FeaturedServices';
@@ -52,6 +53,7 @@ export default function AdminManageServicesPage() {
     const [status, setStatus] = useState<'active' | 'inactive'>('active');
 
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [generatingAiDesc, setGeneratingAiDesc] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -130,6 +132,36 @@ export default function AdminManageServicesPage() {
             toast.error(error instanceof Error ? error.message : 'Image upload failed. Please try again.', { id: 'service-img' });
         } finally {
             setUploadingImage(false);
+        }
+    };
+
+    // AI দিয়ে প্রফেশনাল সার্ভিস বিবরণ তৈরি
+    const handleGenerateAiDescription = async () => {
+        if (!serviceName.trim()) {
+            toast.error('Please enter a Service Name first.');
+            return;
+        }
+        try {
+            setGeneratingAiDesc(true);
+            const res = await apiFetch('/ai/generate-service-description', {
+                method: 'POST',
+                body: JSON.stringify({
+                    serviceName: serviceName.trim(),
+                    category,
+                    duration: duration || undefined,
+                    price: price || undefined,
+                }),
+            });
+            if (res.success && typeof res.description === 'string') {
+                setDescription(res.description);
+                toast.success('AI description generated!');
+            } else {
+                toast.error(res.message || 'Could not generate description.');
+            }
+        } catch {
+            toast.error('AI description request failed.');
+        } finally {
+            setGeneratingAiDesc(false);
         }
     };
 
@@ -440,9 +472,20 @@ export default function AdminManageServicesPage() {
 
                             {/* বিবরণ */}
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                    Description <span className="text-red-500">*</span>
-                                </label>
+                                <div className="flex items-center justify-between mb-1">
+                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        Description <span className="text-red-500">*</span>
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleGenerateAiDescription()}
+                                        disabled={generatingAiDesc}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                        {generatingAiDesc ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                                        {generatingAiDesc ? 'Writing...' : 'Generate with AI'}
+                                    </button>
+                                </div>
                                 <textarea
                                     rows={3}
                                     required

@@ -1,14 +1,14 @@
 'use client';
 
 // ========================================================
-// Payment Success Page (Stripe পেমেন্ট নিশ্চিতকরণ)
+// Payment Success Page (Stripe পেমেন্ট নিশ্চিতকরণ ও প্রিন্ট রিসিট)
 // ========================================================
 
 import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
-import { CheckCircle2, Calendar, Clock, ArrowRight, Loader2, Sparkles, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ArrowRight, Loader2, ShieldCheck, Printer } from 'lucide-react';
 
 interface PaidAppointment {
     serviceId?: {
@@ -25,17 +25,20 @@ function SuccessContent() {
 
     const [loading, setLoading] = useState(Boolean(sessionId));
     const [appointment, setAppointment] = useState<PaidAppointment | null>(null);
+    const [verifiedSessionId, setVerifiedSessionId] = useState<string | null>(sessionId);
 
     useEffect(() => {
         if (!sessionId) {
             return;
         }
 
-        // স্ট্রাইপ সেশন ভেরিফাই করা এবং পেমেন্ট স্ট্যাটাস নিশ্চিত করা
         apiFetch(`/payments/verify-session/${encodeURIComponent(sessionId)}`)
             .then((res) => {
                 if (res.success && res.appointment) {
                     setAppointment(res.appointment as PaidAppointment);
+                }
+                if (typeof res.stripeSessionId === 'string') {
+                    setVerifiedSessionId(res.stripeSessionId);
                 }
             })
             .catch((err) => {
@@ -49,8 +52,7 @@ function SuccessContent() {
     return (
         <div className="min-h-[80vh] flex items-center justify-center p-4">
             <div className="max-w-md w-full bg-white rounded-3xl p-8 sm:p-10 border border-emerald-100 shadow-xl shadow-emerald-50 text-center space-y-6">
-                
-                {/* সাকসেস আইকন */}
+
                 <div className="w-20 h-20 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border-4 border-emerald-100 animate-in zoom-in">
                     <CheckCircle2 className="w-10 h-10" />
                 </div>
@@ -83,22 +85,40 @@ function SuccessContent() {
                             <span>Time Slot:</span>
                             <span className="font-semibold text-gray-800">{appointment.timeSlot}</span>
                         </div>
+                        {verifiedSessionId && (
+                            <div className="flex justify-between items-center gap-2">
+                                <span>Receipt Ref:</span>
+                                <code className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border truncate max-w-[170px]">
+                                    {verifiedSessionId}
+                                </code>
+                            </div>
+                        )}
                         <div className="flex justify-between border-t border-gray-200 pt-2 font-bold text-gray-900">
                             <span>Total Paid:</span>
-                            <span className="text-emerald-600">${appointment.servicePrice}</span>
+                            <span className="text-emerald-600">${appointment.servicePrice} USD</span>
                         </div>
                     </div>
                 ) : (
                     <p className="text-xs text-gray-400">Your appointment status has been updated to Paid.</p>
                 )}
 
-                <div className="pt-2">
+                <div className="flex flex-col gap-2.5 pt-2">
                     <Link
                         href="/dashboard/customer/appointments"
-                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-md transition-all"
+                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-md transition-all min-h-[44px]"
                     >
                         View My Appointments <ArrowRight className="w-4 h-4" />
                     </Link>
+
+                    {appointment && (
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-2xl border border-gray-200 text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-all min-h-[44px]"
+                        >
+                            <Printer className="w-4 h-4" /> Print Official Receipt
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

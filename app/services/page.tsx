@@ -4,11 +4,12 @@
 // Browse Services Page (সার্ভিস ব্রাউজিং, সার্চ, ফিল্টার ও সর্টিং)
 // ========================================================
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
-import { Search, Filter, ArrowUpDown, Clock, Tag, ArrowRight, Sparkles, RefreshCw } from 'lucide-react';
+import { Search, Filter, ArrowUpDown, Clock, Tag, ArrowRight, Sparkles, RefreshCw, Loader2, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { ServiceItem } from '@/components/FeaturedServices';
 
 function ServicesContent() {
@@ -21,6 +22,9 @@ function ServicesContent() {
     const [selectedCategory, setSelectedCategory] = useState(initialCategory);
     const [sortBy, setSortBy] = useState(''); // '' | 'lowToHigh' | 'highToLow'
     const [loading, setLoading] = useState(true);
+    const [aiQuery, setAiQuery] = useState('');
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiSummary, setAiSummary] = useState<string | null>(null);
 
     // ১. ব্যাকএন্ড থেকে স্বতন্ত্র ক্যাটাগরি তালিকা আনা
     useEffect(() => {
@@ -32,9 +36,8 @@ function ServicesContent() {
     }, []);
 
     // ২. ফিল্টার ও সার্চ অনুযায়ী সার্ভিস ফেচ করা
-    const fetchServices = async () => {
+    const fetchServices = useCallback(async () => {
         try {
-            setLoading(true);
             const params = new URLSearchParams();
 
             if (search.trim()) params.append('search', search.trim());
@@ -45,29 +48,66 @@ function ServicesContent() {
             const res = await apiFetch(`/services${queryString}`);
 
             if (res.success && res.services) {
-                setServices(res.services);
+                setServices(res.services as ServiceItem[]);
             }
         } catch (error) {
             console.error('Failed to fetch services:', error);
         } finally {
             setLoading(false);
         }
-    };
+    }, [search, selectedCategory, sortBy]);
 
     // সার্চ, ক্যাটাগরি বা সর্টিং পরিবর্তন হলে স্বয়ংক্রিয়ভাবে ডাটা লোড হবে
     useEffect(() => {
+        if (aiSummary) return;
         const timer = setTimeout(() => {
-            fetchServices();
-        }, 300); // 300ms ডিবউন্স
+            void fetchServices();
+        }, 300);
 
         return () => clearTimeout(timer);
-    }, [search, selectedCategory, sortBy]);
+    }, [fetchServices, aiSummary]);
+
+    // AI Smart Service Finder হ্যান্ডলার
+    const handleAiRecommend = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (aiQuery.trim().length < 2) {
+            toast.error('Please describe what treatment or budget you are looking for.');
+            return;
+        }
+        try {
+            setAiLoading(true);
+            setLoading(true);
+            const res = await apiFetch('/ai/recommend', {
+                method: 'POST',
+                body: JSON.stringify({ query: aiQuery.trim() }),
+            });
+            if (res.success && Array.isArray(res.services)) {
+                setServices(res.services as ServiceItem[]);
+                setAiSummary(typeof res.summary === 'string' ? res.summary : 'Matched active services for your request.');
+            } else {
+                toast.error(res.message || 'AI recommendation failed.');
+            }
+        } catch {
+            toast.error('Could not reach AI service finder.');
+        } finally {
+            setAiLoading(false);
+            setLoading(false);
+        }
+    };
+
+    const clearAiMatch = () => {
+        setAiQuery('');
+        setAiSummary(null);
+        setLoading(true);
+    };
 
     // ফিল্টার রিসেট
     const handleResetFilters = () => {
         setSearch('');
         setSelectedCategory('All');
         setSortBy('');
+        setAiQuery('');
+        setAiSummary(null);
     };
 
     return (
@@ -86,6 +126,54 @@ function ServicesContent() {
                         Browse our complete suite of styling, beauty, and rejuvenating treatments. Filter, sort, and book your session in moments.
                     </p>
                 </div>
+
+                {/* AI Smart Service Finder */}
+                <form
+                    onSubmit={(e) => void handleAiRecommend(e)}
+                    className="bg-gradient-to-r from-rose-50 via-amber-50/70 to-rose-50 p-4 sm:p-5 rounded-3xl border border-rose-100 mb-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center"
+                >
+                    <div className="flex items-center gap-2.5 flex-1">
+                        <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                            <Sparkles className="w-4 h-4" />
+                        </div>
+                        <input
+                            type="text"
+                            aria-label="AI Smart Service Finder"
+                            value={aiQuery}
+                            onChange={(e) => setAiQuery(e.target.value)}
+                            placeholder='Ask AI: e.g. "Relaxing spa under $85" or "Smooth frizzy hair under $100"...'
+                            className="w-full px-3.5 py-2.5 bg-white border border-rose-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 min-h-[42px]"
+                        />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="submit"
+                            disabled={aiLoading}
+                            className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-60 min-h-[42px] cursor-pointer"
+                        >
+                            {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                            {aiLoading ? 'Matching...' : 'AI Match'}
+                        </button>
+                        {aiSummary && (
+                            <button
+                                type="button"
+                                onClick={clearAiMatch}
+                                aria-label="Clear AI match"
+                                className="px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 flex items-center gap-1 min-h-[42px] cursor-pointer"
+                            >
+                                <X className="w-3.5 h-3.5" /> Clear
+                            </button>
+                        )}
+                    </div>
+                </form>
+
+                {aiSummary && (
+                    <div className="mb-6 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-between gap-2">
+                        <span className="font-medium">
+                            <strong>AI Suggestion:</strong> {aiSummary}
+                        </span>
+                    </div>
+                )}
 
                 {/* ফিল্টার বার: সার্চ, ক্যাটাগরি এবং সর্টিং */}
                 <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 mb-10 space-y-4">

@@ -5,6 +5,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { Toaster } from 'react-hot-toast';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import AiConciergeWidget from '@/components/AiConciergeWidget';
 
 export const metadata: Metadata = {
     title: 'SalonBook - Premier Salon Appointment Booking Platform',
@@ -42,6 +43,7 @@ export default function RootLayout({
                     <Navbar />
                     <main className="flex-grow">{children}</main>
                     <Footer />
+                    <AiConciergeWidget />
                 </AuthProvider>
             </body>
         </html>

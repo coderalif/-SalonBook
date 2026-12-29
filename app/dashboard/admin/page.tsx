@@ -17,8 +17,10 @@ import {
     DollarSign,
     ArrowRight,
     Sparkles,
-    Shield
+    Shield,
+    Loader2
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 interface AdminStats {
     totalCustomers: number;
@@ -41,6 +43,33 @@ export default function AdminDashboardOverview() {
         totalRevenue: 0,
     });
     const [loading, setLoading] = useState(true);
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiInsights, setAiInsights] = useState<{
+        headline: string;
+        highlights: string[];
+        poweredBy?: string;
+    } | null>(null);
+
+    const handleLoadAiInsights = async () => {
+        try {
+            setAiLoading(true);
+            const res = await apiFetch('/ai/admin-insights');
+            if (res.success && res.insights) {
+                const raw = res.insights as { headline: string; highlights: string[] };
+                setAiInsights({
+                    headline: raw.headline,
+                    highlights: raw.highlights,
+                    poweredBy: typeof res.poweredBy === 'string' ? res.poweredBy : undefined,
+                });
+            } else {
+                toast.error(res.message || 'Could not generate AI insights.');
+            }
+        } catch {
+            toast.error('Failed to connect to AI analytics.');
+        } finally {
+            setAiLoading(false);
+        }
+    };
 
     useEffect(() => {
         const fetchAdminStats = async () => {
@@ -163,6 +192,52 @@ export default function AdminDashboardOverview() {
                         );
                     })}
                 </div>
+            </div>
+
+            {/* AI Business Insights */}
+            <div className="bg-gradient-to-br from-rose-50/80 via-white to-amber-50/70 rounded-3xl p-6 sm:p-7 border border-rose-100 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-600 to-amber-500 text-white flex items-center justify-center shrink-0">
+                            <Sparkles className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h2 className="text-base sm:text-lg font-bold text-gray-900">
+                                AI Salon Business Insights
+                            </h2>
+                            <p className="text-xs text-gray-500">
+                                Real-time operational analysis grounded in your live MongoDB bookings and Stripe revenue.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => void handleLoadAiInsights()}
+                        disabled={aiLoading}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold shadow-sm transition-colors disabled:opacity-60 min-h-[42px] cursor-pointer"
+                    >
+                        {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-amber-400" />}
+                        {aiLoading ? 'Analyzing...' : aiInsights ? 'Refresh Insights' : 'Analyze Live Salon Data'}
+                    </button>
+                </div>
+
+                {aiInsights && (
+                    <div className="bg-white rounded-2xl p-5 border border-rose-100 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-sm font-bold text-gray-900">{aiInsights.headline}</p>
+                            {aiInsights.poweredBy && (
+                                <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-100">
+                                    {aiInsights.poweredBy === 'gemini' ? 'Gemini AI' : 'Live DB Analytics'}
+                                </span>
+                            )}
+                        </div>
+                        <ul className="space-y-1.5 text-xs text-gray-600 list-disc pl-5">
+                            {aiInsights.highlights.map((point, idx) => (
+                                <li key={idx} className="leading-relaxed">{point}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </div>
 
             {/* অ্যাডমিন কুইক এক্সেস মডিউলস */}
