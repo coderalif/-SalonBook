@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch, uploadImageToImgBB } from '@/lib/api';
-import { User, Mail, Phone, Image as ImageIcon, Shield, Save, Loader2 } from 'lucide-react';
+import { User, Mail, Phone, Image as ImageIcon, Shield, Save, Loader2, Lock, LogOut } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function AdminProfilePage() {
@@ -17,6 +17,54 @@ export default function AdminProfilePage() {
     const [image, setImage] = useState(user?.image || '');
     const [uploadingImage, setUploadingImage] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [changingPassword, setChangingPassword] = useState(false);
+    const [revoking, setRevoking] = useState(false);
+
+    const handleChangePassword = async (e: React.FormEvent) => {
+        e.preventDefault();
+        try {
+            setChangingPassword(true);
+            const res = await apiFetch('/auth/change-password', {
+                method: 'POST',
+                body: JSON.stringify({ currentPassword, newPassword }),
+            });
+            if (res.success) {
+                if (typeof res.token === 'string') {
+                    localStorage.setItem('salonbook_token', res.token);
+                }
+                setCurrentPassword('');
+                setNewPassword('');
+                toast.success(res.message || 'Password updated and other sessions logged out!');
+            } else {
+                toast.error(res.message || 'Failed to update password.');
+            }
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Password change error.');
+        } finally {
+            setChangingPassword(false);
+        }
+    };
+
+    const handleRevokeOtherSessions = async () => {
+        try {
+            setRevoking(true);
+            const res = await apiFetch('/auth/revoke-sessions', { method: 'POST' });
+            if (res.success) {
+                if (typeof res.token === 'string') {
+                    localStorage.setItem('salonbook_token', res.token);
+                }
+                toast.success(res.message || 'All other sessions revoked!');
+            } else {
+                toast.error(res.message || 'Could not revoke sessions.');
+            }
+        } catch {
+            toast.error('Error revoking active sessions.');
+        } finally {
+            setRevoking(false);
+        }
+    };
 
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -208,6 +256,71 @@ export default function AdminProfilePage() {
                         </button>
                     </div>
 
+                </form>
+            </div>
+
+            {/* অ্যাডমিন সিকিউরিটি: পাসওয়ার্ড পরিবর্তন ও অন্যান্য সেশন বাতিল */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-rose-100 shadow-sm space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                    <div>
+                        <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                            <Lock className="w-5 h-5 text-rose-600" /> Admin Account Security
+                        </h2>
+                        <p className="text-xs text-gray-500 mt-1">
+                            Change your password or immediately log out all other devices/sessions holding old tokens.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => void handleRevokeOtherSessions()}
+                        disabled={revoking}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer min-h-[42px]"
+                    >
+                        {revoking ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                        Log Out All Other Devices
+                    </button>
+                </div>
+
+                <form onSubmit={(e) => void handleChangePassword(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                    <div>
+                        <label htmlFor="admin-current-pw" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+                            Current Password
+                        </label>
+                        <input
+                            id="admin-current-pw"
+                            type="password"
+                            required
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="admin-new-pw" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+                            New Strong Password (8+ chars, A-Z, a-z, 0-9)
+                        </label>
+                        <input
+                            id="admin-new-pw"
+                            type="password"
+                            required
+                            minLength={8}
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Min 8 chars with number & capitals"
+                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                        />
+                    </div>
+                    <div className="sm:col-span-2 flex justify-end">
+                        <button
+                            type="submit"
+                            disabled={changingPassword}
+                            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-md transition-colors disabled:opacity-60 cursor-pointer"
+                        >
+                            {changingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
+                            {changingPassword ? 'Updating...' : 'Update Password & Revoke Sessions'}
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>

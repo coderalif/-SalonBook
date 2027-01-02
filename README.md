@@ -95,14 +95,12 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=...
 
 ---
 
-## 🔐 Demo Credentials for Evaluation
+## 🔐 Demo Credentials
 
-- **Administrator Account:**
-  - **Email:** `admin@salonbook.com`
-  - **Password:** `Admin@123`
-- **Customer Account:**
+- **Customer Account (Public Demo):**
   - **Email:** `customer@example.com`
   - **Password:** `Customer@123`
+- **Administrator Account:** Protected (Admin-only access configured via server environment variables).
 
 ---
 

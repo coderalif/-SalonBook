@@ -43,15 +43,10 @@ export default function SignInPage() {
         }
     };
 
-    // ডেমো ক্রেডেনশিয়াল ফিল করার হেল্পার
-    const fillDemoCredentials = (role: 'admin' | 'customer') => {
-        if (role === 'admin') {
-            setEmail('admin@salonbook.com');
-            setPassword('Admin@123');
-        } else {
-            setEmail('customer@example.com');
-            setPassword('Customer@123');
-        }
+    // ডেমো ক্রেডেনশিয়াল ফিল করার হেল্পার (শুধুমাত্র কাস্টমার — অ্যাডমিন অ্যাক্সেস পাবলিক নয়)
+    const fillDemoCredentials = () => {
+        setEmail('customer@example.com');
+        setPassword('Customer@123');
     };
 
     return (
@@ -178,23 +173,16 @@ export default function SignInPage() {
                     </button>
                 </form>
 
-                {/* ডেমো ক্রেডেনশিয়াল ফিল হেল্পার */}
+                {/* ডেমো ক্রেডেনশিয়াল ফিল হেল্পার (শুধুমাত্র কাস্টমার) */}
                 <div className="pt-4 border-t border-gray-100 text-center">
-                    <p className="text-xs text-gray-500 mb-2">Quick Evaluation Demo Credentials:</p>
-                    <div className="flex justify-center gap-2">
+                    <p className="text-xs text-gray-500 mb-2">Customer Demo Login:</p>
+                    <div className="flex justify-center">
                         <button
                             type="button"
-                            onClick={() => fillDemoCredentials('admin')}
-                            className="px-3 py-1.5 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer"
+                            onClick={fillDemoCredentials}
+                            className="px-4 py-2 rounded-lg text-xs bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
                         >
-                            Fill Admin
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => fillDemoCredentials('customer')}
-                            className="px-3 py-1.5 rounded-lg text-xs bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
-                        >
-                            Fill Customer
+                            Fill Customer Demo
                         </button>
                     </div>
                 </div>
